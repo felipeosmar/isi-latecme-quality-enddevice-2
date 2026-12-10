@@ -39,7 +39,7 @@ Monitor: `idf.py -p /dev/ttyUSB0 monitor` (exit with Ctrl+])
 
 Set `PORT` and `BAUD` env vars for non-default serial port/baud rate.
 
-**No test suite exists.** There is no unit testing infrastructure.
+**Host tests:** pure modules (no ESP-IDF headers) are tested on the host with `make -C test/host`. Run it before every commit, together with the SKU builds.
 
 ## Architecture
 
@@ -69,6 +69,13 @@ CayenneLPP channels: 1=I2C temperature, 2=I2C humidity, 4=thermocouple temperatu
 - **C/C++ boundary**: `lorawan_handler.cpp` wraps RadioLib (C++) with `extern "C"` API. `EspHal.h` is the ESP32 HAL for RadioLib's SPI/GPIO.
 - **Config persistence**: JSON in LittleFS on `userdata` partition (64KB). This partition is NOT erased by `idf.py flash` — survives firmware updates. Changing code defaults does NOT update saved config on device; use config migration in `config_manager.c`.
 - **Two LittleFS partitions**: `www` (192KB, web UI files, reflashed with firmware) and `userdata` (64KB, user config, preserved across updates).
+
+### Device identity
+
+- Default DevEUI = EUI-64 of the STA MAC (`FFFE` inserted, lowercase), from `main/identity/device_identity.c`. Default name = `sensor-` + last 3 MAC bytes.
+- A valid saved DevEUI is never replaced (boards in the field keep their ChirpStack DevEUI). Empty/invalid → MAC default.
+- Factory reset (button 30 s) keeps `dev_eui`, `join_eui`, `app_key` and `device_name` when the three credentials are complete. Full wipe = `./build.sh all`.
+- `GET /api/lorawan/config` reports `mac` and `dev_eui_default`; `POST` rejects malformed hex with JSON 400 and writes nothing.
 
 ## Code Organization
 
