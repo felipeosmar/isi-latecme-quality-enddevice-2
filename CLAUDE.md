@@ -33,7 +33,7 @@ Flash modes (via `./build.sh`):
 - `./build.sh update` — firmware + web UI, preserves user config (most common)
 - `./build.sh app` — firmware only
 - `./build.sh www` — web interface only (offset detected automatically per SKU)
-- `./build.sh all` — factory reset (erases userdata partition)
+- `./build.sh all` — full flash of the last build + erases the `userdata` partition (factory reset). Run `./build.sh build <SKU>` first: it flashes whatever SKU `sdkconfig` holds
 
 Monitor: `idf.py -p /dev/ttyUSB0 monitor` (exit with Ctrl+])
 
@@ -74,7 +74,7 @@ CayenneLPP channels: 1=I2C temperature, 2=I2C humidity, 4=thermocouple temperatu
 
 - Default DevEUI = EUI-64 of the STA MAC (`FFFE` inserted, lowercase), from `main/identity/device_identity.c`. Default name = `sensor-` + last 3 MAC bytes.
 - A valid saved DevEUI is never replaced (boards in the field keep their ChirpStack DevEUI). Empty/invalid → MAC default.
-- Factory reset (button 30 s) keeps `dev_eui`, `join_eui`, `app_key` and `device_name` when the three credentials are complete. Full wipe: `python -m esptool -p $PORT erase_region 0x3A0000 0x10000` (4MB `userdata`; 2MB layout: `0x1B0000`). `./build.sh all` does NOT erase `userdata` (`idf.py flash` never writes it) and flashes whatever SKU `sdkconfig` holds — run `./build.sh build <SKU>` first.
+- Factory reset (button 30 s) keeps `dev_eui`, `join_eui`, `app_key` and `device_name` when the three credentials are complete. Full wipe = `./build.sh build <SKU>` then `./build.sh all` (erases `userdata` via `parttool.py`; `idf.py flash` alone never touches it).
 - `GET /api/lorawan/config` reports `mac` and `dev_eui_default`; `POST` rejects malformed hex with JSON 400 and writes nothing.
 
 ## Code Organization
