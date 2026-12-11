@@ -708,7 +708,8 @@ esp_err_t config_init(void)
 
     ret = config_load();
 
-    ESP_LOGI(TAG, "Identidade: MAC %s, DevEUI %s (padrao %s), nome %s",
+    /* WARN: main.c silences the CONFIG tag below WARN; this line must reach the serial log. */
+    ESP_LOGW(TAG, "Identidade: MAC %s, DevEUI %s (padrao %s), nome %s",
              s_mac_str[0] ? s_mac_str : "?", s_config.dev_eui,
              s_default_dev_eui[0] ? s_default_dev_eui : "?", s_config.device_name);
 
