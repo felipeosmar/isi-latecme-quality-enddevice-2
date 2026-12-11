@@ -522,16 +522,18 @@ extern "C" void lorawan_task(void *param)
         return;
     }
 
-    // Check if credentials are configured
-    const char *dev_eui = config_get_dev_eui();
-    if (strlen(dev_eui) != 16) {
+    // Check if credentials are configured (DevEUI alone is not enough: it now
+    // always has the MAC-derived default).
+    auto creds_complete = []() {
+        return strlen(config_get_dev_eui()) == 16 &&
+               strlen(config_get_join_eui()) == 16 &&
+               strlen(config_get_app_key()) == 32;
+    };
+    if (!creds_complete()) {
         link_state = LORAWAN_LINK_NO_CREDENTIALS;
         ESP_LOGW(TAG, "LoRaWAN credentials not configured. Waiting for configuration via web UI...");
 
-        // Wait until credentials are configured
-        while (strlen(config_get_dev_eui()) != 16 ||
-               strlen(config_get_join_eui()) != 16 ||
-               strlen(config_get_app_key()) != 32) {
+        while (!creds_complete()) {
             vTaskDelay(pdMS_TO_TICKS(10000));
         }
         ESP_LOGI(TAG, "Credentials detected, proceeding with join...");

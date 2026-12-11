@@ -145,7 +145,8 @@ esp_err_t api_sensors_config_post_handler(httpd_req_t *req)
     if ((item = cJSON_GetObjectItem(json, "hum_correction")) && cJSON_IsNumber(item)) {
         config_set_hum_correction((float)item->valuedouble);
     }
-    if ((item = cJSON_GetObjectItem(json, "device_name")) && cJSON_IsString(item)) {
+    if ((item = cJSON_GetObjectItem(json, "device_name")) && cJSON_IsString(item) &&
+        item->valuestring[0] != '\0') {
         config_set_device_name(item->valuestring);
     }
 #ifdef CONFIG_THERMOCOUPLE_ENABLED
