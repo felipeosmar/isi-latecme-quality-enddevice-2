@@ -74,7 +74,7 @@ CayenneLPP channels: 1=I2C temperature, 2=I2C humidity, 4=thermocouple temperatu
 
 - Default DevEUI = EUI-64 of the STA MAC (`FFFE` inserted, lowercase), from `main/identity/device_identity.c`. Default name = `sensor-` + last 3 MAC bytes.
 - A valid saved DevEUI is never replaced (boards in the field keep their ChirpStack DevEUI). Empty/invalid → MAC default.
-- Factory reset (button 30 s) keeps `dev_eui`, `join_eui`, `app_key` and `device_name` when the three credentials are complete. Full wipe = `./build.sh all`.
+- Factory reset (button 30 s) keeps `dev_eui`, `join_eui`, `app_key` and `device_name` when the three credentials are complete. Full wipe: `python -m esptool -p $PORT erase_region 0x3A0000 0x10000` (4MB `userdata`; 2MB layout: `0x1B0000`). `./build.sh all` does NOT erase `userdata` (`idf.py flash` never writes it) and flashes whatever SKU `sdkconfig` holds — run `./build.sh build <SKU>` first.
 - `GET /api/lorawan/config` reports `mac` and `dev_eui_default`; `POST` rejects malformed hex with JSON 400 and writes nothing.
 
 ## Code Organization
