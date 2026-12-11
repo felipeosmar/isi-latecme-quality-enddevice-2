@@ -7,8 +7,29 @@
 #include "cJSON.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+#include "esp_mac.h"
+#include "device_identity.h"
 
 static const char *TAG = "CONFIG";
+
+static uint8_t s_mac[6];
+static char s_mac_str[IDENTITY_MAC_STR_LEN];
+static char s_default_dev_eui[IDENTITY_EUI_STR_LEN];
+
+/* Lê o MAC STA do eFuse uma vez. Em falha, os padrões ficam "" e o
+ * comportamento é o antigo (DevEUI vazio até alguém configurar). */
+static void identity_cache_init(void)
+{
+    static bool s_done = false;
+    if (s_done) return;
+    if (esp_read_mac(s_mac, ESP_MAC_WIFI_STA) != ESP_OK) {
+        ESP_LOGE(TAG, "esp_read_mac falhou; sem DevEUI padrao");
+        return;
+    }
+    identity_eui64_from_mac(s_mac, s_default_dev_eui);
+    identity_mac_to_str(s_mac, s_mac_str);
+    s_done = true;
+}
 
 // Mutex for thread-safe access
 static SemaphoreHandle_t s_config_mutex = NULL;
@@ -139,6 +160,7 @@ static esp_err_t init_littlefs(void)
 
 void config_reset_defaults(void)
 {
+    identity_cache_init();
     memset(&s_config, 0, sizeof(s_config));
 
     // WiFi defaults
@@ -149,7 +171,7 @@ void config_reset_defaults(void)
     strcpy(s_config.ap_password, "12345678");
 
     // LoRaWAN defaults
-    strcpy(s_config.dev_eui, "");
+    strcpy(s_config.dev_eui, s_default_dev_eui);   /* "" se o MAC não pôde ser lido */
     strcpy(s_config.join_eui, "");
     strcpy(s_config.app_key, "");
     s_config.lorawan_port = 1;
@@ -161,7 +183,11 @@ void config_reset_defaults(void)
     s_config.sensor_interval = 3;
     s_config.temp_correction = 0.0f;
     s_config.hum_correction = 0.0f;
-    strcpy(s_config.device_name, "sensor-01");
+    if (s_default_dev_eui[0]) {
+        identity_default_name(s_mac, s_config.device_name, sizeof(s_config.device_name));
+    } else {
+        strcpy(s_config.device_name, "sensor-01");
+    }
 #ifdef CONFIG_THERMOCOUPLE_ENABLED
     s_config.thermocouple_enabled = true;
     s_config.thermocouple_max_temp = 200.0f;
@@ -426,6 +452,20 @@ esp_err_t config_load(void)
         }
     }
 
+    /* D4: DevEUI válido gravado é mantido (placas em campo). Vazio ou
+     * inválido passa a ser o padrão do MAC. Não salva aqui: o próximo
+     * config_save() persiste, como nas outras migrações deste arquivo. */
+    {
+        char norm[IDENTITY_EUI_STR_LEN];
+        if (!identity_normalize_hex(s_config.dev_eui, 16, norm, sizeof norm)) {
+            if (s_config.dev_eui[0]) {
+                ESP_LOGW(TAG, "DevEUI gravado invalido ('%s'); usando o padrao da placa",
+                         s_config.dev_eui);
+            }
+            strcpy(s_config.dev_eui, s_default_dev_eui);
+        }
+    }
+
     // Sensors section
     cJSON *sensors = cJSON_GetObjectItem(root, "sensors");
     if (sensors) {
@@ -610,7 +650,32 @@ esp_err_t config_factory_reset(void)
         return ESP_ERR_TIMEOUT;
     }
 
+    /* D2: identidade LoRaWAN + nome sobrevivem ao reset quando completos,
+     * para a placa voltar como o MESMO dispositivo no ChirpStack. */
+    char dev_eui[sizeof(s_config.dev_eui)];
+    char join_eui[sizeof(s_config.join_eui)];
+    char app_key[sizeof(s_config.app_key)];
+    char name[sizeof(s_config.device_name)];
+    memcpy(dev_eui, s_config.dev_eui, sizeof dev_eui);
+    memcpy(join_eui, s_config.join_eui, sizeof join_eui);
+    memcpy(app_key, s_config.app_key, sizeof app_key);
+    memcpy(name, s_config.device_name, sizeof name);
+    bool keep = strlen(dev_eui) == 16 && strlen(join_eui) == 16 && strlen(app_key) == 32;
+
     config_reset_defaults();
+
+    if (keep) {
+        memcpy(s_config.dev_eui, dev_eui, sizeof dev_eui);
+        memcpy(s_config.join_eui, join_eui, sizeof join_eui);
+        memcpy(s_config.app_key, app_key, sizeof app_key);
+        if (name[0]) memcpy(s_config.device_name, name, sizeof name);
+        ESP_LOGW(TAG, "Factory reset: identidade preservada (DevEUI %s, nome %s)",
+                 s_config.dev_eui, s_config.device_name);
+    } else {
+        ESP_LOGW(TAG, "Factory reset: sem credenciais completas, DevEUI padrao %s",
+                 s_config.dev_eui);
+    }
+
     esp_err_t ret = _config_save_internal();
 
     if (s_config_mutex) xSemaphoreGive(s_config_mutex);
@@ -642,6 +707,11 @@ esp_err_t config_init(void)
     }
 
     ret = config_load();
+
+    /* WARN: main.c silences the CONFIG tag below WARN; this line must reach the serial log. */
+    ESP_LOGW(TAG, "Identidade: MAC %s, DevEUI %s (padrao %s), nome %s",
+             s_mac_str[0] ? s_mac_str : "?", s_config.dev_eui,
+             s_default_dev_eui[0] ? s_default_dev_eui : "?", s_config.device_name);
 
     // First-boot migration: populate fuota.firmware_version from the running
     // app's descriptor if it's still empty. Don't save here — the next regular
@@ -696,6 +766,8 @@ void config_set_ap_password(const char *password) {
 // ============================================================================
 
 const char* config_get_dev_eui(void) { return s_config.dev_eui; }
+const char* config_get_default_dev_eui(void) { return s_default_dev_eui; }
+const char* config_get_mac_str(void) { return s_mac_str; }
 const char* config_get_join_eui(void) { return s_config.join_eui; }
 const char* config_get_app_key(void) { return s_config.app_key; }
 uint8_t config_get_lorawan_port(void) { return s_config.lorawan_port; }

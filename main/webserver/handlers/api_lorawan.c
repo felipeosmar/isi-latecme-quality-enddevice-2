@@ -10,6 +10,7 @@
 
 #include "handlers.h"
 #include "lorawan_handler.h"
+#include "device_identity.h"
 
 static const char *TAG = "API_LORAWAN";
 
@@ -66,6 +67,8 @@ esp_err_t api_lorawan_config_get_handler(httpd_req_t *req)
 
     cJSON *root = cJSON_CreateObject();
     cJSON_AddStringToObject(root, "dev_eui", config_get_dev_eui());
+    cJSON_AddStringToObject(root, "dev_eui_default", config_get_default_dev_eui());
+    cJSON_AddStringToObject(root, "mac", config_get_mac_str());
     cJSON_AddStringToObject(root, "join_eui", config_get_join_eui());
     cJSON_AddStringToObject(root, "app_key", config_get_app_key());
     cJSON_AddNumberToObject(root, "port", config_get_lorawan_port());
@@ -82,6 +85,34 @@ esp_err_t api_lorawan_config_get_handler(httpd_req_t *req)
     free(json_str);
     cJSON_Delete(root);
     return ESP_OK;
+}
+
+static esp_err_t send_json_400(httpd_req_t *req, const char *msg)
+{
+    cJSON *r = cJSON_CreateObject();
+    cJSON_AddBoolToObject(r, "success", false);
+    cJSON_AddStringToObject(r, "message", msg);
+    char *s = cJSON_PrintUnformatted(r);
+    httpd_resp_set_status(req, "400 Bad Request");
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
+    httpd_resp_set_hdr(req, "Access-Control-Allow-Private-Network", "true");
+    httpd_resp_send(req, s, strlen(s));
+    free(s);
+    cJSON_Delete(r);
+    return ESP_OK;
+}
+
+/* Lê um campo hex opcional. Ausente: *present=false. "" é aceito (vazio).
+ * Retorna false se presente, não vazio e inválido. */
+static bool read_hex_field(cJSON *json, const char *key, size_t n,
+                           char *out, size_t out_len, bool *present)
+{
+    cJSON *it = cJSON_GetObjectItem(json, key);
+    *present = cJSON_IsString(it) && it->valuestring;
+    out[0] = '\0';
+    if (!*present || it->valuestring[0] == '\0') return true;
+    return identity_normalize_hex(it->valuestring, n, out, out_len);
 }
 
 // POST /api/lorawan/config
@@ -103,16 +134,28 @@ esp_err_t api_lorawan_config_post_handler(httpd_req_t *req)
         return ESP_FAIL;
     }
 
+    char dev_eui[IDENTITY_EUI_STR_LEN], join_eui[IDENTITY_EUI_STR_LEN], app_key[33];
+    bool has_dev, has_join, has_key;
+    if (!read_hex_field(json, "dev_eui", 16, dev_eui, sizeof dev_eui, &has_dev)) {
+        cJSON_Delete(json);
+        return send_json_400(req, "dev_eui must be 16 hex digits");
+    }
+    if (!read_hex_field(json, "join_eui", 16, join_eui, sizeof join_eui, &has_join)) {
+        cJSON_Delete(json);
+        return send_json_400(req, "join_eui must be 16 hex digits");
+    }
+    if (!read_hex_field(json, "app_key", 32, app_key, sizeof app_key, &has_key)) {
+        cJSON_Delete(json);
+        return send_json_400(req, "app_key must be 32 hex digits");
+    }
+    if (has_dev) {
+        /* D5: "" volta ao DevEUI da placa; qualquer DevEUI válido é aceito. */
+        config_set_dev_eui(dev_eui[0] ? dev_eui : config_get_default_dev_eui());
+    }
+    if (has_join) config_set_join_eui(join_eui);
+    if (has_key) config_set_app_key(app_key);
+
     cJSON *item;
-    if ((item = cJSON_GetObjectItem(json, "dev_eui")) && cJSON_IsString(item)) {
-        config_set_dev_eui(item->valuestring);
-    }
-    if ((item = cJSON_GetObjectItem(json, "join_eui")) && cJSON_IsString(item)) {
-        config_set_join_eui(item->valuestring);
-    }
-    if ((item = cJSON_GetObjectItem(json, "app_key")) && cJSON_IsString(item)) {
-        config_set_app_key(item->valuestring);
-    }
     if ((item = cJSON_GetObjectItem(json, "port")) && cJSON_IsNumber(item)) {
         config_set_lorawan_port((uint8_t)item->valuedouble);
     }

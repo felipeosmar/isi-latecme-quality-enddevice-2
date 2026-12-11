@@ -71,6 +71,10 @@ uint8_t config_get_lorawan_port(void);
 uint32_t config_get_uplink_interval(void);
 uint8_t config_get_sub_band(void);
 bool config_get_adr_enabled(void);
+/** DevEUI derivado do MAC (EUI-64, minúsculo); "" se o MAC não pôde ser lido. */
+const char* config_get_default_dev_eui(void);
+/** MAC STA "AA:BB:CC:DD:EE:FF"; "" se não pôde ser lido. */
+const char* config_get_mac_str(void);
 
 void config_set_dev_eui(const char *eui);
 void config_set_join_eui(const char *eui);
