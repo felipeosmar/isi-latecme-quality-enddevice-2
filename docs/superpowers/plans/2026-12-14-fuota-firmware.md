@@ -88,8 +88,9 @@ endereço, e a aplicação do patch com `esp_delta_ota` + confirmação ou rollb
 
 | Arquivo | Responsabilidade | Variantes |
 |---|---|---|
-| `main/fw_report/fw_contract.{h,c}` | Cabeçalho `LFU1` e relatório de 12 B (C puro) | todas |
-| `main/fw_report/fw_report.{h,c}` | Digest em execução, variante, último resultado (NVS), task de envio | todas |
+| `main/fw_report/fw_contract.{h,c}` | Cabeçalho `LFU1`, relatório de 12 B, variante pelas opções de build, fPorts reservados (C puro) | todas |
+| `main/fw_report/fw_sched.{h,c}` | Quando enviar o relatório: motivo 1, 24 h, 3 quadros do resultado, repetição após falha (C puro) | todas |
+| `main/fw_report/fw_report.{h,c}` | Digest em execução, último resultado (NVS), task de envio | todas |
 | `main/fuota/fuota_crypto.{h,c}` | Derivação das chaves e MIC (C puro) | 4 MB |
 | `main/fuota/fuota_aes_mbedtls.c` | `fuota_aes128_encrypt_block()` da placa | 4 MB |
 | `main/fuota/fuota_ts005.{h,c}` | Leitura/montagem dos comandos TS005 (C puro) | 4 MB |
@@ -126,11 +127,25 @@ lfu1_status_t lfu1_parse_header(const uint8_t head[76], size_t package_len, uint
 T3 (`fw_report.h`):
 
 ```c
-esp_err_t fw_report_init(void);                 /* digest da partição em execução + last_res do NVS */
-void fw_report_task(void *param);               /* motivo 1 após o join; motivo 2 a cada 24 h */
+esp_err_t fw_report_init(void);                 /* variante + last_res do NVS */
+void fw_report_task(void *param);               /* lê o digest; motivo 1 após o join; motivo 2 a cada 24 h */
 void fw_report_notify(fw_report_reason_t reason, fw_result_t result);  /* grava o resultado; 3 envios, 1 min entre eles */
-const uint8_t *fw_report_running_digest(void);  /* 32 bytes */
-uint8_t fw_report_variant(void);
+const uint8_t *fw_report_running_digest(void);  /* 32 bytes; NULL até a task ler o digest */
+uint8_t fw_report_variant(void);                /* 0 = build que não é um dos 4 SKUs: não relata */
+```
+
+O digest é lido na task (pilha própria de 4096), não no `app_main`: `esp_partition_get_sha256`
+confere a imagem inteira. Quem usa `fw_report_running_digest()` trata `NULL` como "ainda não sei"
+(T8 responde `WrongDescriptor`).
+
+T3 (`fw_contract.h` e `fw_sched.h`, C puro):
+
+```c
+uint8_t fw_variant_select(unsigned flash_mb, bool thermocouple, bool wifi, bool oled);  /* 0 = não é SKU */
+bool fw_port_is_reserved(uint8_t port);         /* 3, 4, 10, 11, 200, 201, 202 */
+bool fw_sched_notify(fw_sched_t *s, uint8_t reason);
+uint8_t fw_sched_next(const fw_sched_t *s, int64_t now_s);   /* 0 = nada agora */
+void fw_sched_done(fw_sched_t *s, uint8_t reason, bool ok, int64_t now_s);
 ```
 
 T4 (`fuota_crypto.h`):
@@ -152,17 +167,21 @@ anterior, e entram nesta seção no mesmo commit.
 
 ### Fase A — relatório do fPort 4 (4 variantes) → PR 1 para `main_dev`
 
-- [ ] **T1 — Contrato.** `fw_contract.{h,c}`, cópia dos vetores, `gen_vetores.py`,
+- [x] **T1 — Contrato.** `fw_contract.{h,c}`, cópia dos vetores, `gen_vetores.py`,
   `test_fw_contract.c`, `Makefile` de host com 2 testes. Pronto quando: os 5 relatórios e os 2
   cabeçalhos dos vetores batem byte a byte; cabeçalho inválido devolve o erro certo em cada campo.
-- [ ] **T2 — RadioLib 7.6.0.** `main/idf_component.yml` + `dependencies.lock`. **No lock só a
+- [x] **T2 — RadioLib 7.6.0.** `main/idf_component.yml` + `dependencies.lock`. **No lock só a
   RadioLib muda:** `led_strip` fica em 3.0.3 e `littlefs` em 1.20.3 (o `littlefs` lê a partição
   `userdata` das placas em campo; subir a versão dele é outra decisão). Pronto quando: o diff do
   lock tem só a entrada da RadioLib e o `manifest_hash`, as 4 variantes buildam
-  (`./build.sh build <sku>`) e o tamanho do binário é anotado no relatório.
-- [ ] **T3 — Relatório.** `fw_report.{h,c}`, task no `main.c`, porta de leitura recusando as
-  reservadas. Pronto quando: build das 4 variantes; teste de host da escolha da variante; na
-  serial, uma linha `FWREP` com motivo, resultado e `digest8` (sem chave).
+  (`./build.sh build <sku>`) e o tamanho do binário é anotado no relatório. Feito em `b81f034`:
+  `4mb_standard` 1.293.888 B, `4mb_thermocouple` 1.299.296 B, `2mb_standard` 1.292.752 B,
+  `2mb_headless` 418.464 B.
+- [ ] **T3 — Relatório.** `fw_report.{h,c}`, `fw_sched.{h,c}`, task no `main.c`, porta de leitura
+  recusando as reservadas (carga do arquivo, setter e `POST /api/lorawan/config`). Envio que falha
+  repete em 1 min; depois de 5 falhas seguidas, em 1 h. Pronto quando: build das 4 variantes;
+  testes de host da variante, das portas e da agenda; na serial, uma linha `FWREP` com motivo,
+  resultado e `digest8` (sem chave).
 
 ### Fase B — FUOTA (variantes de 4 MB) → PR 2 para `main_dev`
 
