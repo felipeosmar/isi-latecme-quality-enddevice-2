@@ -1,0 +1,89 @@
+{
+  "_": "Vetores do contrato FUOTA (docs/superpowers/specs/2026-12-11-fuota-lorawan-design.md, secao 6). Arquivo canonico: o firmware carrega uma copia identica. Hexadecimal minusculo, sem separadores; inteiros em little-endian.",
+  "cabecalho_lfu1": [
+    {
+      "tamanho_alvo": 1293632,
+      "digest_base": "101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f",
+      "digest_alvo": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+      "cabecalho": "4c4655310100000040bd1300101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f"
+    },
+    {
+      "tamanho_alvo": 1,
+      "digest_base": "0000000000000000000000000000000000000000000000000000000000000000",
+      "digest_alvo": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "cabecalho": "4c46553101000000010000000000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    }
+  ],
+  "relatorio_fport4": {
+    "validos": [
+      {
+        "payload": "010100011122334455667788",
+        "motivo": 1,
+        "resultado": 0,
+        "variante": 1,
+        "digest8": "1122334455667788"
+      },
+      {
+        "payload": "010201021122334455667788",
+        "motivo": 2,
+        "resultado": 1,
+        "variante": 2,
+        "digest8": "1122334455667788"
+      },
+      {
+        "payload": "01030101a1b2c3d4e5f60708",
+        "motivo": 3,
+        "resultado": 1,
+        "variante": 1,
+        "digest8": "a1b2c3d4e5f60708"
+      },
+      {
+        "payload": "010407011122334455667788",
+        "motivo": 4,
+        "resultado": 7,
+        "variante": 1,
+        "digest8": "1122334455667788"
+      },
+      {
+        "payload": "010100041122334455667788",
+        "motivo": 1,
+        "resultado": 0,
+        "variante": 4,
+        "digest8": "1122334455667788"
+      }
+    ],
+    "invalidos": [
+      "",
+      "0101000111223344556677",
+      "01010001112233445566778800",
+      "020100011122334455667788",
+      "010000011122334455667788",
+      "010500011122334455667788",
+      "010108011122334455667788",
+      "010100001122334455667788",
+      "010100051122334455667788"
+    ]
+  },
+  "chaves_e_mic": {
+    "origem": "Comandos gerados pelo ChirpStack 4.17.0 para uma placa de teste com a GenAppKey abaixo (11/12/2026). O MIC usa FragIndex = 0 e Descriptor = 00000000 e cobre o pacote sem padding.",
+    "gen_app_key": "00112233445566778899aabbccddeeff",
+    "mc_root_key": "fde4fbae4a09e020eff722969f83832b",
+    "mc_ke_key": "b92af9b99f3f24a9019319084dcb5aff",
+    "mc_addr_le": "09299a00",
+    "mc_key_encrypted": "a1e554bcefe3787349c6ae1034e53c35",
+    "mc_key": "80c4eef123516c5cb226a8ecf0bd71af",
+    "mc_app_s_key": "b8afc32a08689370783ec3ea0349d19a",
+    "mc_nwk_s_key": "fc61346a5067aa83867f8d2f9ad9d388",
+    "data_block_int_key": "cf98ae06f268215a53a518514d0a65a8",
+    "mc_group_setup_req": "020009299a00a1e554bcefe3787349c6ae1034e53c3500000000ffffffff",
+    "frag_session_setup_req": "02010500ef015f1011121300001fb42c42",
+    "mc_class_c_session_req": "0400042647580668e28c0a",
+    "session_cnt": 0,
+    "nb_frag": 5,
+    "frag_size": 239,
+    "padding": 95,
+    "descriptor": "10111213",
+    "mic": "1fb42c42",
+    "pacote": "4c4655310100000040bd1300101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc"
+  }
+}

@@ -125,7 +125,7 @@ Log por envio: `Alarm event fPort 3: sent|FAILED (v=<versão> st=<t>/<u>/<tc> bt
 
 ## 7. fPorts reservadas
 
-{3, 11, 200, 201, 202} não podem ser a porta do uplink de leituras (3 = evento, 11 = limites, 200-202 = FUOTA/sincronização de relógio).
+{3, 4, 10, 11, 200, 201, 202} não podem ser a porta do uplink de leituras (3 = evento, 4 = relatório de firmware, 10 = configuração, 11 = limites, 200-202 = FUOTA/sincronização de relógio). A lista é uma só, a do contrato do FUOTA: `fw_port_is_reserved` em `main/fw_report/fw_contract.c`.
 
 - `POST /api/lorawan/config` com `port` reservado responde **400** com `"Porta reservada"` (fora de 1-223 responde `"Porta invalida"`).
 - `config_load` com uma porta reservada gravada no arquivo usa a porta 1 (log: `lorawan.port <n> is invalid or reserved, using 1`).

@@ -9,6 +9,7 @@
 #include "freertos/semphr.h"
 #include "esp_mac.h"
 #include "device_identity.h"
+#include "fw_contract.h"
 
 static const char *TAG = "CONFIG";
 
@@ -446,7 +447,7 @@ esp_err_t config_load(void)
         }
         if ((item = cJSON_GetObjectItem(lorawan, "port")) && cJSON_IsNumber(item)) {
             int port = item->valueint;
-            if (port < 1 || port > 223 || alarm_sync_port_reserved((uint8_t)port)) {
+            if (port < 1 || port > 223 || fw_port_is_reserved((uint8_t)port)) {
                 ESP_LOGW(TAG, "lorawan.port %d is invalid or reserved, using 1", port);
                 port = 1;
             }
@@ -803,7 +804,13 @@ void config_set_join_eui(const char *eui) {
 void config_set_app_key(const char *key) {
     if (key) strncpy(s_config.app_key, key, sizeof(s_config.app_key) - 1);
 }
-void config_set_lorawan_port(uint8_t port) { s_config.lorawan_port = port; }
+void config_set_lorawan_port(uint8_t port)
+{
+    /* Reserved fPorts (alarms, firmware report, config, FUOTA) are refused. */
+    if (!fw_port_is_reserved(port)) {
+        s_config.lorawan_port = port;
+    }
+}
 void config_set_uplink_interval(uint32_t seconds) { s_config.uplink_interval = seconds; }
 void config_set_sub_band(uint8_t band) { s_config.sub_band = band; }
 void config_set_adr_enabled(bool enabled) { s_config.adr_enabled = enabled; }

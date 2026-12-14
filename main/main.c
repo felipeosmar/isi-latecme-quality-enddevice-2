@@ -36,6 +36,7 @@
 #include "alarm_sync_task.h"
 #include "button_handler.h"
 #include "boot_status.h"
+#include "fw_report.h"
 
 #if CONFIG_WIFI_ENABLED
 #include "wifi_manager.h"
@@ -486,6 +487,7 @@ void app_main(void)
     esp_log_level_set("alarm_sync", ESP_LOG_INFO);
     esp_log_level_set("SENSOR_MGR", ESP_LOG_INFO);
     esp_log_level_set("MAX6675", ESP_LOG_INFO);
+    esp_log_level_set("FWREP", ESP_LOG_INFO);
 #if CONFIG_OLED_ENABLED
     esp_log_level_set("OLED", ESP_LOG_INFO);
 #endif
@@ -657,6 +659,10 @@ void app_main(void)
 
     // Alarm limits sync task (fPort 11 downlinks) - Core 0, Priority 3, Stack 4096
     alarm_sync_task_start();
+
+    // Firmware report task (fPort 4) - Core 0, Priority 3, Stack 4096
+    fw_report_init();
+    xTaskCreatePinnedToCore(fw_report_task, "fw_report", 4096, NULL, 3, NULL, 0);
 
 #if CONFIG_OLED_ENABLED
     // Display task - Core 0, Priority 3, Stack 4096

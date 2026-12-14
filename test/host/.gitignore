@@ -1,2 +1,5 @@
 test_device_identity
 test_alarm_sync
+test_fw_contract
+test_fw_sched
+vetores_contrato.h
