@@ -18,6 +18,7 @@ set(srcs
     "alarm/alarm_sync_task.c"
     "interface/button_handler.c"
     "display/boot_status.c"
+    "fw_report/fw_contract.c"
 )
 
 if(CONFIG_THERMOCOUPLE_ENABLED)
@@ -80,6 +81,7 @@ idf_component_register(
         "alarm"
         "update"
         "setup"
+        "fw_report"
     REQUIRES ${requires}
 )
 
