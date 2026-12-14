@@ -221,11 +221,10 @@ um pedido de cada vez).
 
 - **Classe C multicast em DR10 (SF10/500 kHz) no SX1276 nunca rodou nesta placa.** Só a bancada
   prova. Por isso T8 termina com um roteiro de serial para a bancada antes de T9 ser despachada.
-- **PR 35 (alarmes) entra em `main_dev` antes do FUOTA** (decisão do Felipe, 14/12/2026). O
-  FUOTA é rebaseado por cima e resolve o conflito. Em 14/12 o PR 35 não mergeia limpo em
-  `main_dev`: 4 blocos em `api_lorawan.c`, `test/host/Makefile` e `test/host/.gitignore`, e os
-  passos de bancada 2 a 9 dele estão pendentes. Ele traz a sua própria lista de fPorts reservados
-  (`alarm_sync_port_reserved`: 3, 11, 200, 201, 202); no rebase fica uma lista só, a de 7 portas
-  do contrato (`fw_port_is_reserved`). A regra "eventos de alarme continuam durante a sessão" só
-  existe depois do PR 35.
+- **PR 35 (alarmes) já está em `main_dev`** (merge `93bb60b`, 14/12/2026) e o FUOTA foi
+  rebaseado por cima. A lista de fPorts reservados é uma só, a de 7 portas do contrato
+  (`fw_port_is_reserved`); a `alarm_sync_port_reserved` (5 portas) saiu. O `uplink_task` do PR 35
+  já manda evento de alarme no fPort 3 fora do ciclo de leitura: é nele que a T8 pendura a regra
+  "durante a sessão, 1 leitura a cada 5 min e os alarmes continuam". A bancada do PR 35 (passos
+  2 a 9) continua pendente e é gate da promoção `main_dev → main`, que é do Felipe.
 - **Tamanho do binário.** Slot de 1.703.936 B; cada tarefa anota o tamanho da `4mb_standard`.
