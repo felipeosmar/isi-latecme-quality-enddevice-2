@@ -21,7 +21,8 @@ endereço, e a aplicação do patch com `esp_delta_ota` + confirmação ou rollb
 
 ## Restrições globais
 
-- Branch `feat/fuota-firmware`, criada de `origin/main_dev` (`e6b77b2`). PRs para `main_dev`.
+- Branch `feat/fuota-firmware`, criada de `origin/main_dev` (`e6b77b2`) e rebaseada em `93bb60b`
+  depois do merge do PR 35. PRs para `main_dev`.
   **Agente nunca abre nem mergeia `main_dev → main`:** merge em `main` é release no campo.
 - "Nenhum caminho deixa a placa sem firmware válido."
 - "Nada de chave em log, banco ou saída de comando." A AppKey nunca aparece em `ESP_LOG*`.
@@ -53,7 +54,7 @@ endereço, e a aplicação do patch com `esp_delta_ota` + confirmação ou rollb
 | `health_monitor` só confirma a imagem nova com Wi-Fi conectado: placa sem Wi-Fi nunca confirma | `health_monitor.c:95-110` |
 | `mbedtls` CMAC não está ligado no `sdkconfig.defaults` | `grep CMAC sdkconfig.defaults*` |
 | `CONFIG_FUOTA_ENABLED` depende de `WIFI_ENABLED`; `clock_sync` (TS003) só compila com `WIFI_ENABLED` | `Kconfig.projbuild`, `main/CMakeLists.txt` |
-| fPorts 3 e 11 (alarmes) **não** estão em `main_dev`: estão no PR 35, aberto desde 26/11 | `gh pr list` |
+| fPorts 3 e 11 (alarmes) estão em `main_dev` desde o merge do PR 35 (`93bb60b`, 14/12/2026). A bancada dele está pendente | `gh pr view 35` |
 | Com `"7.6.0"` no manifesto, o `idf.py build` passa sem mudar nenhum fonte, mas o gerenciador refaz o lock inteiro e sobe junto `led_strip` 3.0.3 → 3.1.1 e `littlefs` 1.20.3 → 1.23.4. Binário `4mb_standard` desse build: 1.295.520 B (base: 1.293.632 B) | build de teste nesta worktree, desfeito |
 | Nenhuma placa enddevice-2 ligada por USB nesta máquina (`/dev/ttyACM0` é um celular) | `ls /dev/ttyUSB*`, `udevadm info` |
 
@@ -181,7 +182,10 @@ anterior, e entram nesta seção no mesmo commit.
   recusando as reservadas (carga do arquivo, setter e `POST /api/lorawan/config`). Envio que falha
   repete em 1 min; depois de 5 falhas seguidas, em 1 h. Pronto quando: build das 4 variantes;
   testes de host da variante, das portas e da agenda; na serial, uma linha `FWREP` com motivo,
-  resultado e `digest8` (sem chave).
+  resultado e `digest8` (sem chave). Feito em `575b333` (depois do rebase sobre o PR 35):
+  `4mb_standard` 1.301.536 B, `4mb_thermocouple` 1.306.960 B, `2mb_standard` 1.300.432 B
+  (75.824 B livres no slot), `2mb_headless` 427.712 B. A linha `FWREP` na serial fica para a
+  bancada.
 
 ### Fase B — FUOTA (variantes de 4 MB) → PR 2 para `main_dev`
 
