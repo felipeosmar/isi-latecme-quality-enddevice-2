@@ -10,6 +10,7 @@
 
 #include "handlers.h"
 #include "lorawan_handler.h"
+#include "alarm_sync.h"
 #include "device_identity.h"
 
 static const char *TAG = "API_LORAWAN";
@@ -148,6 +149,21 @@ esp_err_t api_lorawan_config_post_handler(httpd_req_t *req)
         cJSON_Delete(json);
         return send_json_400(req, "app_key must be 32 hex digits");
     }
+
+    // Validate the uplink port before applying anything (no partial writes)
+    cJSON *item;
+    if ((item = cJSON_GetObjectItem(json, "port")) && cJSON_IsNumber(item)) {
+        double p = item->valuedouble;
+        if (p < 1 || p > 223 || p != (double)(int)p) {
+            cJSON_Delete(json);
+            return send_json_400(req, "Porta invalida");
+        }
+        if (alarm_sync_port_reserved((uint8_t)p)) {
+            cJSON_Delete(json);
+            return send_json_400(req, "Porta reservada");
+        }
+    }
+
     if (has_dev) {
         /* D5: "" volta ao DevEUI da placa; qualquer DevEUI válido é aceito. */
         config_set_dev_eui(dev_eui[0] ? dev_eui : config_get_default_dev_eui());
@@ -155,7 +171,6 @@ esp_err_t api_lorawan_config_post_handler(httpd_req_t *req)
     if (has_join) config_set_join_eui(join_eui);
     if (has_key) config_set_app_key(app_key);
 
-    cJSON *item;
     if ((item = cJSON_GetObjectItem(json, "port")) && cJSON_IsNumber(item)) {
         config_set_lorawan_port((uint8_t)item->valuedouble);
     }
