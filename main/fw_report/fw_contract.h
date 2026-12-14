@@ -65,6 +65,21 @@ bool fw_report_encode(uint8_t reason, uint8_t result, uint8_t variant,
                       const uint8_t digest[FW_DIGEST_LEN],
                       uint8_t out[FW_REPORT_LEN]);
 
+/**
+ * @brief Variant code of a build, from its build options.
+ *
+ * @param flash_mb flash size of the build, in MB
+ * @return fw_variant_t, or 0 when the options match none of the 4 SKUs of
+ *         build.sh (such a build sends no report)
+ */
+uint8_t fw_variant_select(unsigned flash_mb, bool thermocouple, bool wifi, bool oled);
+
+/**
+ * @brief true for the fPorts the contract reserves (3, 4, 10, 11, 200, 201,
+ *        202): the sensor reading must never be sent on one of them.
+ */
+bool fw_port_is_reserved(uint8_t port);
+
 /* ---- FUOTA package v1 ("LFU1") ---- */
 
 #define LFU1_HEADER_LEN   76

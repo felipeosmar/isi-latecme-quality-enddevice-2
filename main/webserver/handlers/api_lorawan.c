@@ -12,6 +12,7 @@
 #include "lorawan_handler.h"
 #include "alarm_sync.h"
 #include "device_identity.h"
+#include "fw_contract.h"
 
 static const char *TAG = "API_LORAWAN";
 
@@ -158,7 +159,7 @@ esp_err_t api_lorawan_config_post_handler(httpd_req_t *req)
             cJSON_Delete(json);
             return send_json_400(req, "Porta invalida");
         }
-        if (alarm_sync_port_reserved((uint8_t)p)) {
+        if (fw_port_is_reserved((uint8_t)p)) {
             cJSON_Delete(json);
             return send_json_400(req, "Porta reservada");
         }

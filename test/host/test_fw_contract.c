@@ -117,6 +117,44 @@ static void test_cabecalho_invalido(void)
     assert(lfu1_parse_header(c, len, SLOT_OTA, &h) == LFU1_ERR_TARGET_SIZE);
 }
 
+static void test_variante_pelas_opcoes_de_build(void)
+{
+    /* The 4 SKUs of build.sh: flash MB, thermocouple, wifi, oled. */
+    assert(fw_variant_select(4, false, true, true) == FW_VARIANT_4MB_STANDARD);
+    assert(fw_variant_select(4, true, true, true) == FW_VARIANT_4MB_THERMOCOUPLE);
+    assert(fw_variant_select(2, false, true, true) == FW_VARIANT_2MB_STANDARD);
+    assert(fw_variant_select(2, false, false, false) == FW_VARIANT_2MB_HEADLESS);
+    /* Any other combination is not a SKU: 0, and fw_report_encode refuses 0. */
+    int skus = 0;
+    for (unsigned mb = 0; mb <= 8; mb++) {
+        for (int bits = 0; bits < 8; bits++) {
+            if (fw_variant_select(mb, bits & 1, bits & 2, bits & 4) != 0) skus++;
+        }
+    }
+    assert(skus == 4);
+    assert(fw_variant_select(2, true, true, true) == 0);     /* 2 MB with thermocouple */
+    assert(fw_variant_select(4, false, false, false) == 0);  /* 4 MB headless */
+    assert(fw_variant_select(4, false, true, false) == 0);   /* 4 MB without OLED */
+    assert(fw_variant_select(8, false, true, true) == 0);
+}
+
+static void test_portas_reservadas(void)
+{
+    /* PORTAS_RESERVADAS in apps/devices/portas.py (platform side). */
+    const uint8_t reservadas[] = {3, 4, 10, 11, 200, 201, 202};
+    int n = 0;
+    for (int p = 0; p <= 255; p++) {
+        if (fw_port_is_reserved((uint8_t)p)) n++;
+    }
+    assert(n == (int)sizeof reservadas);
+    for (size_t i = 0; i < sizeof reservadas; i++) {
+        assert(fw_port_is_reserved(reservadas[i]));
+    }
+    assert(fw_port_is_reserved(FW_REPORT_FPORT));
+    assert(!fw_port_is_reserved(1));   /* default reading port */
+    assert(!fw_port_is_reserved(2));
+}
+
 int main(void)
 {
     test_relatorio_bate_com_os_vetores();
@@ -125,6 +163,8 @@ int main(void)
     test_cabecalho_bate_com_os_vetores();
     test_cabecalho_do_pacote_real();
     test_cabecalho_invalido();
+    test_variante_pelas_opcoes_de_build();
+    test_portas_reservadas();
     printf("OK test_fw_contract\n");
     return 0;
 }

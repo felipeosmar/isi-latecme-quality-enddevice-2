@@ -19,6 +19,8 @@ set(srcs
     "interface/button_handler.c"
     "display/boot_status.c"
     "fw_report/fw_contract.c"
+    "fw_report/fw_sched.c"
+    "fw_report/fw_report.c"
 )
 
 if(CONFIG_THERMOCOUPLE_ENABLED)

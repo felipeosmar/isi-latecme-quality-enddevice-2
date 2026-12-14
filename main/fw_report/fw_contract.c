@@ -30,6 +30,38 @@ bool fw_report_encode(uint8_t reason, uint8_t result, uint8_t variant,
     return true;
 }
 
+uint8_t fw_variant_select(unsigned flash_mb, bool thermocouple, bool wifi, bool oled)
+{
+    if (flash_mb == 4 && wifi && oled) {
+        return thermocouple ? FW_VARIANT_4MB_THERMOCOUPLE : FW_VARIANT_4MB_STANDARD;
+    }
+    if (flash_mb == 2 && !thermocouple) {
+        if (wifi && oled) {
+            return FW_VARIANT_2MB_STANDARD;
+        }
+        if (!wifi && !oled) {
+            return FW_VARIANT_2MB_HEADLESS;
+        }
+    }
+    return 0;
+}
+
+bool fw_port_is_reserved(uint8_t port)
+{
+    switch (port) {
+    case 3:    /* alarm events */
+    case 4:    /* firmware report */
+    case 10:   /* configuration */
+    case 11:   /* alarm limits */
+    case 200:  /* TS005 */
+    case 201:  /* TS004 */
+    case 202:  /* TS003 */
+        return true;
+    default:
+        return false;
+    }
+}
+
 lfu1_status_t lfu1_parse_header(const uint8_t head[LFU1_HEADER_LEN], size_t package_len,
                                 uint32_t slot_size, lfu1_header_t *out)
 {

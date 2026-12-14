@@ -2,7 +2,7 @@ CC ?= gcc
 PYTHON ?= python3
 CFLAGS = -Wall -Wextra -Werror -I../../main/identity -I../../main/alarm -I../../main/fw_report -I.
 
-TESTS = test_device_identity test_alarm_sync test_fw_contract
+TESTS = test_device_identity test_alarm_sync test_fw_contract test_fw_sched
 
 all: $(TESTS)
 	@for t in $(TESTS); do ./$$t || exit 1; done
@@ -18,6 +18,9 @@ vetores_contrato.h: vetores_contrato.json gen_vetores.py
 
 test_fw_contract: ../../main/fw_report/fw_contract.c ../../main/fw_report/fw_contract.h test_fw_contract.c vetores_contrato.h
 	$(CC) $(CFLAGS) ../../main/fw_report/fw_contract.c test_fw_contract.c -o test_fw_contract
+
+test_fw_sched: ../../main/fw_report/fw_sched.c ../../main/fw_report/fw_sched.h ../../main/fw_report/fw_contract.h test_fw_sched.c
+	$(CC) $(CFLAGS) ../../main/fw_report/fw_sched.c test_fw_sched.c -o test_fw_sched
 
 clean:
 	rm -f $(TESTS) vetores_contrato.h
