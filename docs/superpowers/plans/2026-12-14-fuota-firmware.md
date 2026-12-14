@@ -177,7 +177,7 @@ anterior, e entram nesta seção no mesmo commit.
   (`./build.sh build <sku>`) e o tamanho do binário é anotado no relatório. Feito em `b81f034`:
   `4mb_standard` 1.293.888 B, `4mb_thermocouple` 1.299.296 B, `2mb_standard` 1.292.752 B,
   `2mb_headless` 418.464 B.
-- [ ] **T3 — Relatório.** `fw_report.{h,c}`, `fw_sched.{h,c}`, task no `main.c`, porta de leitura
+- [x] **T3 — Relatório.** `fw_report.{h,c}`, `fw_sched.{h,c}`, task no `main.c`, porta de leitura
   recusando as reservadas (carga do arquivo, setter e `POST /api/lorawan/config`). Envio que falha
   repete em 1 min; depois de 5 falhas seguidas, em 1 h. Pronto quando: build das 4 variantes;
   testes de host da variante, das portas e da agenda; na serial, uma linha `FWREP` com motivo,
@@ -221,7 +221,11 @@ um pedido de cada vez).
 
 - **Classe C multicast em DR10 (SF10/500 kHz) no SX1276 nunca rodou nesta placa.** Só a bancada
   prova. Por isso T8 termina com um roteiro de serial para a bancada antes de T9 ser despachada.
-- **PR 35 (alarmes) mexe nas mesmas linhas** do `lorawan_send` e do `uplink_task`. Quem entrar
-  depois em `main_dev` resolve o conflito. A regra "eventos de alarme continuam durante a sessão"
-  só existe depois do PR 35.
+- **PR 35 (alarmes) entra em `main_dev` antes do FUOTA** (decisão do Felipe, 14/12/2026). O
+  FUOTA é rebaseado por cima e resolve o conflito. Em 14/12 o PR 35 não mergeia limpo em
+  `main_dev`: 4 blocos em `api_lorawan.c`, `test/host/Makefile` e `test/host/.gitignore`, e os
+  passos de bancada 2 a 9 dele estão pendentes. Ele traz a sua própria lista de fPorts reservados
+  (`alarm_sync_port_reserved`: 3, 11, 200, 201, 202); no rebase fica uma lista só, a de 7 portas
+  do contrato (`fw_port_is_reserved`). A regra "eventos de alarme continuam durante a sessão" só
+  existe depois do PR 35.
 - **Tamanho do binário.** Slot de 1.703.936 B; cada tarefa anota o tamanho da `4mb_standard`.
