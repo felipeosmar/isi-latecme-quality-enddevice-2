@@ -31,7 +31,7 @@ show_help() {
     echo "  skus                List all available SKUs"
     echo ""
     echo "Flash commands:"
-    echo "  all                 Full flash (factory reset) - erases user config"
+    echo "  all                 Full flash of the last build + erase userdata (factory reset)"
     echo "  app                 Flash only firmware (preserves www and userdata)"
     echo "  update              Flash firmware + web interface (preserves userdata/config)"
     echo "  www                 Flash only web interface"
@@ -107,11 +107,22 @@ get_www_offset() {
 
 flash_all() {
     echo "=== Full Flash (Factory Reset) ==="
+    check_build
+    # Flashes whatever the current sdkconfig was built for: build the SKU first.
+    local partition_file
+    partition_file=$(grep "CONFIG_PARTITION_TABLE_CUSTOM_FILENAME" sdkconfig | cut -d'"' -f2 || true)
+    echo "Partition table: ${partition_file:-partitions.csv}"
     echo "WARNING: This will erase ALL user configuration!"
     read -p "Continue? (y/N) " -n 1 -r
     echo
     if [[ $REPLY =~ ^[Yy]$ ]]; then
         idf.py -p "$PORT" -b "$BAUD" flash
+        # idf.py flash only writes partitions that have an image; userdata
+        # (LittleFS config) has none, so it must be erased explicitly. parttool
+        # reads the table just flashed to the device, so this works on 2MB and 4MB.
+        echo "Erasing userdata partition..."
+        python "$IDF_PATH/components/partition_table/parttool.py" \
+            --port "$PORT" --baud "$BAUD" erase_partition --partition-name=userdata
     fi
 }
 

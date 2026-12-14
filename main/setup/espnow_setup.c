@@ -342,7 +342,7 @@ static void handle_set(cJSON *req, const uint8_t *src)
     if (cJSON_IsNumber(tccorr)) {
         config_set_thermocouple_correction((float)tccorr->valuedouble);
     }
-    if (cJSON_IsString(name) && name->valuestring) {
+    if (cJSON_IsString(name) && name->valuestring && name->valuestring[0] != '\0') {
         config_set_device_name(name->valuestring);
     }
     if (cJSON_IsString(ssid) && ssid->valuestring && ssid->valuestring[0] != '\0') {
