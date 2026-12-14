@@ -10,7 +10,6 @@
 
 #include "handlers.h"
 #include "lorawan_handler.h"
-#include "alarm_sync.h"
 #include "device_identity.h"
 #include "fw_contract.h"
 
