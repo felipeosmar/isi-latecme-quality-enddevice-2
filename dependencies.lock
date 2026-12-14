@@ -24,7 +24,7 @@ dependencies:
       type: idf
     version: 5.5.3
   jgromes/radiolib:
-    component_hash: 22aedd462cd81a653a74371e86230d7b3f40c32ba33fd1e50e0ad10fc415607b
+    component_hash: 3baedfa4c97b2f9d97c8066f587ff425585f670bb22e8f039202a23924e94de7
     dependencies:
     - name: idf
       require: private
@@ -32,7 +32,7 @@ dependencies:
     source:
       registry_url: https://components.espressif.com/
       type: service
-    version: 7.5.0
+    version: 7.6.0
   joltwallet/littlefs:
     component_hash: 1808d73e99168f6f3c26dd31799a248484762b3a320ec4962dec11a145f4277f
     dependencies:
@@ -48,6 +48,6 @@ direct_dependencies:
 - espressif/led_strip
 - jgromes/radiolib
 - joltwallet/littlefs
-manifest_hash: 168a6e8971636e0303da6b83fca890c5a0040244fc1fbf81da1c010b97954874
+manifest_hash: 31ebbf15acaba0e1dde4428256b69c1c0e3fd9c9dac27fd9c820cac443b7b242
 target: esp32
 version: 2.0.0
